@@ -2,16 +2,14 @@
 import { useState, useRef, useEffect } from 'react';
 
 export default function Piano() {
-  const [activeKey, setActiveKey] = useState(null);
-  const audioContextRef = useRef(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
-  // Initialize audio context once
   useEffect(() => {
-    audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
   }, []);
 
-  // Note frequencies (starting from C4 - middle C)
-  const noteFrequencies = {
+  const noteFrequencies: { [key: string]: number } = {
     'C': 261.63,
     'C#': 277.18,
     'D': 293.66,
@@ -26,47 +24,44 @@ export default function Piano() {
     'B': 493.88,
   };
 
-  const playNote = (note) => {
-  console.log('Playing note:', note);
-  setActiveKey(note);
+  const playNote = (note: string) => {
+    console.log('Playing note:', note);
+    setActiveKey(note);
 
-  const audioContext = audioContextRef.current;
-  if (!audioContext) return;
+    const audioContext = audioContextRef.current;
+    if (!audioContext) return;
 
-  // Create multiple oscillators for richer sound (harmonics)
-  const createOscillator = (freqMultiplier, gainValue) => {
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
-    
-    oscillator.frequency.value = noteFrequencies[note] * freqMultiplier;
-    oscillator.type = 'sine'; // Warmer than sine
-    
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-    
-    const now = audioContext.currentTime;
-    
-    // ADSR Envelope (Attack, Decay, Sustain, Release)
-    gainNode.gain.setValueAtTime(0, now);
-    gainNode.gain.linearRampToValueAtTime(gainValue, now + 0.02); // Attack
-    gainNode.gain.linearRampToValueAtTime(gainValue * 0.7, now + 0.1); // Decay
-    gainNode.gain.linearRampToValueAtTime(gainValue * 0.5, now + 0.3); // Sustain
-    gainNode.gain.linearRampToValueAtTime(0, now + 0.8); // Release
-    
-    oscillator.start(now);
-    oscillator.stop(now + 0.8);
-    
-    return oscillator;
+    const createOscillator = (freqMultiplier: number, gainValue: number) => {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.frequency.value = noteFrequencies[note] * freqMultiplier;
+      oscillator.type = 'triangle';
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      const now = audioContext.currentTime;
+      
+      gainNode.gain.setValueAtTime(0, now);
+      gainNode.gain.linearRampToValueAtTime(gainValue, now + 0.02);
+      gainNode.gain.linearRampToValueAtTime(gainValue * 0.7, now + 0.1);
+      gainNode.gain.linearRampToValueAtTime(gainValue * 0.5, now + 0.3);
+      gainNode.gain.linearRampToValueAtTime(0, now + 0.8);
+      
+      oscillator.start(now);
+      oscillator.stop(now + 0.8);
+      
+      return oscillator;
+    };
+
+    createOscillator(1, 0.3);
+    createOscillator(2, 0.15);
+    createOscillator(3, 0.08);
+    createOscillator(4, 0.04);
+
+    setTimeout(() => setActiveKey(null), 200);
   };
-
-  // Create fundamental + harmonics (like a real piano string)
-  createOscillator(1, 0.3);    // Fundamental frequency
-  createOscillator(2, 0.15);   // First harmonic (octave up)
-  createOscillator(3, 0.08);   // Second harmonic
-  createOscillator(4, 0.04);   // Third harmonic
-
-  setTimeout(() => setActiveKey(null), 200);
-};
 
   const keys = [
     { note: 'C', type: 'white', hasBlack: true },
@@ -86,7 +81,6 @@ export default function Piano() {
         <div className="relative flex">
           {keys.map((key) => (
             <div key={key.note} className="relative">
-              {/* White key */}
               <button
                 onClick={() => playNote(key.note)}
                 className={`
@@ -100,7 +94,6 @@ export default function Piano() {
                 </span>
               </button>
 
-              {/* Black key */}
               {key.hasBlack && (
                 <button
                   onClick={() => playNote(key.note + '#')}
@@ -121,7 +114,6 @@ export default function Piano() {
         </div>
       </div>
 
-      {/* Debug display */}
       {activeKey && (
         <p className="text-center mt-4 text-green-400 text-xl">
           🎵 Now playing: <strong>{activeKey}</strong> ({noteFrequencies[activeKey].toFixed(2)} Hz)
